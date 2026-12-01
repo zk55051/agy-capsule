@@ -305,6 +305,12 @@ export function syncModelPicker(root, footer, prefsOrEnabled, labels, findFooter
     ? orchestrator.standalone : orchestrator?.targets[selected];
   const setFormattedLabel = (el, label, orchestrator) => {
     const match = tierRe.exec(label);
+    const familyForOrb = orchestrator?.active ? 'Orchestrator' : (match ? match[1].trim() : label);
+    const orbColor = motionThemes().dotColorFor(familyForOrb);
+    el.style.setProperty('--mp-orb', orbColor);
+    const orb = document.createElement('span');
+    orb.className = 'dk-mp-orb';
+    orb.setAttribute('aria-hidden', 'true');
     const textWrap = document.createElement('span');
     textWrap.className = 'dk-mp-text';
     if (orchestrator?.active && orchestrator.current) {
@@ -326,7 +332,7 @@ export function syncModelPicker(root, footer, prefsOrEnabled, labels, findFooter
       effortEl.textContent = ' ' + match[2];
       textWrap.append(nameEl, effortEl);
     }
-    el.replaceChildren(textWrap);
+    el.replaceChildren(orb, textWrap);
     el.insertAdjacentHTML('beforeend', SVG_DOWN);
   };
 
@@ -574,6 +580,14 @@ export function syncModelPicker(root, footer, prefsOrEnabled, labels, findFooter
   const isCurrent = () => findFooterLeft(footer) === footer && trigger.isConnected &&
     footer.querySelector('button[data-testid="model-selector-trigger"]') === trigger;
 
+  const fallbackTierColor = raw => {
+    const t = String(raw || '').trim().toLowerCase();
+    if (t === 'low' || t === 'minimal') return '#38bdf8';
+    if (t === 'medium') return '#818cf8';
+    if (t === 'high') return '#c084fc';
+    if (t === 'xhigh' || t === 'extra' || t === 'max' || t.includes('extra high')) return '#fbbf24';
+    return '';
+  };
   const tintEffort = (node, group, label) => {
     if (!node) return;
     let color = '';
@@ -581,6 +595,9 @@ export function syncModelPicker(root, footer, prefsOrEnabled, labels, findFooter
       const idx = group.items.findIndex(item => item.label === label);
       if (idx >= 0) color = effortEffects().valueColorFor(group.items[idx].tier, idx, group.items.length,
         idx === group.items.length - 1, group.items[0].tier.toLowerCase() === 'off', false, group.name);
+    }
+    if (!color && node.closest('button[data-el="modelPicker"]')) {
+      color = fallbackTierColor(node.textContent);
     }
     node.style.color = color;
     node.style.opacity = color ? '1' : '';
